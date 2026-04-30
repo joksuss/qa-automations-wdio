@@ -123,7 +123,15 @@ exports.config = {
     // Test reporter for stdout.
     // The only one supported by default is 'dot'
     // see also: https://webdriver.io/docs/dot-reporter
-    reporters: ['spec'],
+    reporters: [
+        'spec',
+        ['allure', {
+        outputDir: 'allure-results',
+        disableWebdriverStepsReporting: true,
+        disableWebdriverScreenshotsReporting: false,
+    }]
+    
+    ],
 
     // If you are using Cucumber you need to specify the location of your step definitions.
     cucumberOpts: {
@@ -157,6 +165,16 @@ exports.config = {
      */
     // onPrepare: function (config, capabilities) {
     // },
+    onPrepare: function () {
+    const fs = require('fs')
+
+    if (fs.existsSync('./allure-results')) {
+        fs.rmSync('./allure-results', { recursive: true })
+    }
+    if (fs.existsSync('./allure-report')) {
+        fs.rmSync('./allure-report', { recursive: true })
+    }
+},
     /**
      * Gets executed before a worker process is spawned and can be used to initialize specific service
      * for that worker as well as modify runtime environments in an async fashion.
@@ -242,6 +260,17 @@ exports.config = {
      */
     // afterStep: function (step, scenario, result, context) {
     // },
+    afterStep: async function (step, scenario, { error }) {
+    const screenshot = await browser.takeScreenshot()
+
+    const allure = require('@wdio/allure-reporter').default
+
+    allure.addAttachment(
+        `Step Screenshot - ${step.text}`,
+        Buffer.from(screenshot, 'base64'),
+        'image/png'
+    )
+}
     /**
      *
      * Runs after a Cucumber Scenario.
